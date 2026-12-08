@@ -469,11 +469,14 @@ function openUrlInChrome(url) {
   return { openedWith: 'fallback', chromeExe: null, url };
 }
 
+const GOOGLE_LOGIN_URL = 'https://accounts.google.com/';
+const ANTIGRAVITY_HOME_URL = 'https://antigravity.google/';
+
 /**
- * Launch official Antigravity Google OAuth login via Chrome.
- * - If agy CLI is installed: launches `agy` with BROWSER=chrome.exe so official OAuth opens in Chrome,
- *   and also captures any OAuth URL emitted to stdout/stderr to open directly in Chrome.
- * - If agy CLI is not installed: opens Google / Antigravity sign-in page in Chrome.
+ * Launch Google login via Chrome without invalid ServiceLogin continue parameters (which cause HTTP 400).
+ * - If agy CLI is installed and not yet connected: launches `agy` in a real console with BROWSER=chrome.exe
+ *   so the official Antigravity Google OAuth flow opens Chrome directly.
+ * - If agy CLI is already connected or not installed: opens https://accounts.google.com/ directly in Chrome.
  */
 async function startChromeGoogleLogin(openExternalFallback) {
   const agyExe = findAgyExecutable();
@@ -484,99 +487,75 @@ async function startChromeGoogleLogin(openExternalFallback) {
 
   const chromeExe = findChromeExecutable();
 
-  if (!agyExists) {
-    const url = 'https://accounts.google.com/ServiceLogin?continue=https://antigravity.google/';
+  const openInChromeOrFallback = (url) => {
     const res = openUrlInChrome(url);
     if (res.openedWith === 'fallback' && openExternalFallback) {
       openExternalFallback(url);
     }
+    return res;
+  };
+
+  if (!agyExists) {
+    const res = openInChromeOrFallback(GOOGLE_LOGIN_URL);
+    openInChromeOrFallback(ANTIGRAVITY_HOME_URL);
     return {
       ok: true,
       mode: 'web-only',
       browser: res.openedWith,
-      message: 'Chrome에서 Google / Antigravity 로그인 페이지를 열었습니다. Antigravity IDE/CLI 설치 및 로그인 후 새로고침해 주세요.',
+      url: GOOGLE_LOGIN_URL,
+      message: 'Chrome에서 Google 로그인 및 Antigravity 페이지를 열었습니다. Antigravity 로그인 후 새로고침해 주세요.',
     };
   }
 
-  return new Promise((resolve) => {
-    let resolved = false;
-    let openedOAuthUrl = false;
-    const finish = (payload) => {
-      if (resolved) return;
-      resolved = true;
-      resolve(payload);
+  // Check if agy is already authenticated
+  const status = await getAntigravityStatus();
+  if (status.connected) {
+    const res = openInChromeOrFallback(GOOGLE_LOGIN_URL);
+    return {
+      ok: true,
+      mode: 'chrome-google-account',
+      browser: res.openedWith,
+      url: GOOGLE_LOGIN_URL,
+      message: 'Antigravity 계정이 이미 연결되어 있습니다. Chrome에서 Google 계정 페이지를 열었습니다.',
     };
+  }
 
-    // Launch official `agy` in a dedicated PowerShell/console session with BROWSER pointing to Chrome
-    // so the official interactive OAuth prompt opens Google Chrome directly.
-    const env = { ...process.env, NO_COLOR: '1' };
+  // Not connected: launch official `agy` in a real console with BROWSER=chrome.exe so official OAuth opens Chrome
+  try {
+    const env = { ...process.env, NO_COLOR: '1', AGY_EXE_PATH: agyExe };
     if (chromeExe) {
       env.BROWSER = chromeExe;
     }
 
-    const proc = spawn(agyExe, [], {
-      windowsHide: false,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env,
-    });
-
-    const inspectChunk = (chunk) => {
-      const txt = chunk.toString('utf8');
-      const urlMatch = txt.match(/https:\/\/(?:accounts\.google\.com|antigravity\.google)[^\s"'<>]+/i);
-      if (urlMatch && !openedOAuthUrl) {
-        openedOAuthUrl = true;
-        const res = openUrlInChrome(urlMatch[0]);
-        if (res.openedWith === 'fallback' && openExternalFallback) {
-          openExternalFallback(urlMatch[0]);
-        }
-        finish({
-          ok: true,
-          mode: 'agy-oauth',
-          browser: res.openedWith,
-          url: urlMatch[0],
-          message: 'Chrome에서 Google 로그인 창을 열었습니다. 로그인을 완료하면 자동으로 계정이 연결됩니다.',
-        });
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Start-Process -FilePath $env:AGY_EXE_PATH'],
+      {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        env,
       }
+    );
+    child.unref();
+
+    return {
+      ok: true,
+      mode: 'agy-oauth',
+      browser: chromeExe ? 'chrome' : 'default',
+      url: GOOGLE_LOGIN_URL,
+      message: 'Antigravity 공식 로그인 창을 실행했습니다. Chrome에서 Google 로그인을 완료하면 자동으로 연결됩니다.',
     };
-
-    proc.stdout.on('data', inspectChunk);
-    proc.stderr.on('data', inspectChunk);
-
-    proc.on('error', () => {
-      const url = 'https://accounts.google.com/ServiceLogin?continue=https://antigravity.google/';
-      const res = openUrlInChrome(url);
-      if (res.openedWith === 'fallback' && openExternalFallback) {
-        openExternalFallback(url);
-      }
-      finish({
-        ok: true,
-        mode: 'fallback-url',
-        browser: res.openedWith,
-        message: 'Chrome에서 Google 로그인 페이지를 열었습니다.',
-      });
-    });
-
-    // If agy didn't emit a URL within 3.5s (e.g. already signed in or TUI mode),
-    // open Google/Antigravity login in Chrome and clean up the helper process.
-    setTimeout(() => {
-      if (!resolved) {
-        try {
-          proc.kill('SIGTERM');
-        } catch (_) {}
-        const url = 'https://accounts.google.com/ServiceLogin?continue=https://antigravity.google/';
-        const res = openUrlInChrome(url);
-        if (res.openedWith === 'fallback' && openExternalFallback) {
-          openExternalFallback(url);
-        }
-        finish({
-          ok: true,
-          mode: 'chrome-direct',
-          browser: res.openedWith,
-          message: 'Chrome에서 Google 로그인 페이지를 열었습니다. 로그인 완료 후 자동으로 연결 상태를 확인합니다.',
-        });
-      }
-    }, 3500);
-  });
+  } catch (_) {
+    const res = openInChromeOrFallback(GOOGLE_LOGIN_URL);
+    return {
+      ok: true,
+      mode: 'fallback-url',
+      browser: res.openedWith,
+      url: GOOGLE_LOGIN_URL,
+      message: 'Chrome에서 Google 로그인 페이지를 열었습니다.',
+    };
+  }
 }
 
 module.exports = {
