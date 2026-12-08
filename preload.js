@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('shortsAPI', {
 
   // Antigravity IDE/CLI account integration
   getAntigravityStatus: () => ipcRenderer.invoke('antigravity:status'),
+  loginWithChrome: () => ipcRenderer.invoke('antigravity:loginChrome'),
   generateShorts: (options) => ipcRenderer.invoke('antigravity:generate', options),
   cancelGeneration: () => ipcRenderer.invoke('antigravity:cancel'),
   createDemoShorts: (options) => ipcRenderer.invoke('antigravity:demo', options),

@@ -6,6 +6,8 @@
   // DOM References
   const agyPill = document.getElementById('agy-pill');
   const agyStatusText = document.getElementById('agy-status-text');
+  const btnGoogleLogin = document.getElementById('btn-google-login');
+  const btnGoogleLoginPanel = document.getElementById('btn-google-login-panel');
   const modelSelect = document.getElementById('model-select');
   const quotaBadge = document.getElementById('quota-badge');
 
@@ -116,15 +118,24 @@
   document.getElementById('btn-max').addEventListener('click', () => api.windowControl('maximize'));
   document.getElementById('btn-close').addEventListener('click', () => api.windowControl('close'));
 
+  let agyConnected = false;
+  let loginPollTimer = null;
+
   // ==================== Antigravity Account Integration ====================
   async function refreshAntigravityStatus() {
     agyPill.className = 'agy-pill';
     agyStatusText.textContent = 'Antigravity 계정 확인 중...';
     try {
       const status = await api.getAntigravityStatus();
+      agyConnected = !!status.connected;
       if (status.connected) {
         agyPill.classList.add('connected');
         agyStatusText.textContent = 'Antigravity IDE 계정 연결됨';
+        btnGoogleLogin.style.display = 'none';
+        if (loginPollTimer) {
+          clearInterval(loginPollTimer);
+          loginPollTimer = null;
+        }
 
         if (status.models && status.models.length) {
           modelSelect.innerHTML = status.models
@@ -141,13 +152,52 @@
         agyPill.classList.add('error');
         agyStatusText.textContent = 'Antigravity 미연결';
         quotaBadge.textContent = '로그인 필요';
+        btnGoogleLogin.style.display = '';
       }
+      return agyConnected;
     } catch (err) {
+      agyConnected = false;
       agyPill.classList.add('error');
       agyStatusText.textContent = '연결 오류';
-      quotaBadge.textContent = '오프라인';
+      quotaBadge.textContent = '로그인 필요';
+      btnGoogleLogin.style.display = '';
+      return false;
     }
   }
+
+  async function triggerChromeGoogleLogin() {
+    btnGoogleLogin.disabled = true;
+    btnGoogleLoginPanel.disabled = true;
+    showToast('Chrome에서 Google 로그인 창을 여는 중...');
+    try {
+      const res = await api.loginWithChrome();
+      showToast(res.message || 'Chrome에서 Google 로그인 창을 열었습니다.');
+
+      // Poll every 3s (up to 2 minutes) to auto-detect login completion
+      if (loginPollTimer) clearInterval(loginPollTimer);
+      let tries = 0;
+      loginPollTimer = setInterval(async () => {
+        tries++;
+        const ok = await refreshAntigravityStatus();
+        if (ok) {
+          clearInterval(loginPollTimer);
+          loginPollTimer = null;
+          showToast('Google 계정 로그인 및 Antigravity 연동이 완료되었습니다!');
+        } else if (tries >= 40) {
+          clearInterval(loginPollTimer);
+          loginPollTimer = null;
+        }
+      }, 3000);
+    } catch (err) {
+      showToast(`Chrome 로그인 실행 실패: ${err.message}`);
+    } finally {
+      btnGoogleLogin.disabled = false;
+      btnGoogleLoginPanel.disabled = false;
+    }
+  }
+
+  btnGoogleLogin.addEventListener('click', triggerChromeGoogleLogin);
+  btnGoogleLoginPanel.addEventListener('click', triggerChromeGoogleLogin);
 
   btnRefreshAgy.addEventListener('click', () => {
     refreshAntigravityStatus();
@@ -459,6 +509,11 @@
   });
 
   btnGenerate.addEventListener('click', async () => {
+    if (!agyConnected) {
+      showToast('로그인이 필요합니다. Chrome에서 Google 로그인 창을 엽니다...');
+      triggerChromeGoogleLogin();
+      return;
+    }
     const topic = topicInput.value.trim();
     if (!topic) {
       showToast('쇼츠로 만들 주제를 먼저 입력해 주세요!');

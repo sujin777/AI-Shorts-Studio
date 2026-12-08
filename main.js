@@ -8,6 +8,7 @@ const {
   generateShortsWithAntigravity,
   cancelActiveGeneration,
   createInstantDemoStoryboard,
+  startChromeGoogleLogin,
 } = require('./src/antigravity-bridge');
 const {
   listProjects,
@@ -129,6 +130,10 @@ ipcMain.handle('window:control', (_, action) => {
 // ==================== Antigravity IDE/CLI Bridge ====================
 ipcMain.handle('antigravity:status', async () => {
   return await getAntigravityStatus();
+});
+
+ipcMain.handle('antigravity:loginChrome', async () => {
+  return await startChromeGoogleLogin((url) => shell.openExternal(url));
 });
 
 ipcMain.handle('antigravity:generate', async (_, options) => {

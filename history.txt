@@ -279,3 +279,35 @@ https://github.com/sujin777/supertonic.git
 [2026-12-08 19:29:55] USER:
 https://github.com/sujin777/AI-Shorts-Studio.git  이곳에 올려줘 
 
+[2026-12-08 19:31:02] ASSISTANT:
+[2026-12-08 19:31:02] [GitHub 업로드 완료 / 커밋 `bb739f5` (20개 파일) `origin main` 푸시 성공(`EXIT=0`) / 저장소 링크 안내]
+
+https://github.com/sujin777/AI-Shorts-Studio 저장소의 `main` 브랜치에 업로드를 완료했습니다!
+
+### ✅ 업로드 요약
+- **저장소**: https://github.com/sujin777/AI-Shorts-Studio
+- **브랜치 / 커밋**: `main` (`bb739f5` — `feat: initial release of AI Shorts Studio (Electron + Antigravity IDE + Supertonic 3 TTS)`)
+- **포함 파일 (20개)**: Electron 메인/프리로드, Antigravity 브리지, 이미지 자동 수집 엔진, Supertonic 3 TTS 엔진, 쇼츠 스튜디오 UI/모션 엔진, [Run.bat](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/Run.bat), [README.md](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/README.md), [.gitignore](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/.gitignore)
+- **제외 처리 (`.gitignore`)**: GitHub 100MB 제한 및 용량 최적화를 위해 `node_modules/`, `dist/`(172MB `.exe`), `models/`(380MB ONNX 모델), `projects/`, 클론된 레퍼런스 폴더(`ref-*`)는 제외했습니다. (필요하시면 `dist/AI-Shorts-Studio-1.0.0-Portable.exe`는 GitHub Releases에 첨부해 배포하실 수 있습니다.)
+
+[2026-12-08 19:42:16] USER:
+로그인이 안되면 크롬을 통해 구글 로그인 할 수 있게 해줘
+
+[2026-12-08 19:43:45] ASSISTANT:
+[2026-12-08 19:43:45] [Chrome Google 로그인 연동 구현 및 문법 검증 완료 / `main.js`, `preload.js`, `antigravity-bridge.js`, `index.html`, `app.js` 업데이트 및 4개 JS 문법 통과 / 최종 안내]
+
+Antigravity 계정이 미로그인 상태일 때 **Chrome으로 바로 Google 로그인할 수 있는 기능**을 추가했습니다.
+
+### ✅ 구현된 동작
+1. **Chrome 자동 감지 및 공식 Google OAuth 연동** ([antigravity-bridge.js](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/src/antigravity-bridge.js), [main.js](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/main.js), [preload.js](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/preload.js))
+   - Windows에 설치된 `chrome.exe`를 자동 탐지해 `BROWSER` 환경 변수와 함께 공식 `agy` 인증 흐름을 실행하고, OAuth URL 또는 Google 로그인 페이지를 **Chrome 창으로 직접 엽니다**(Chrome 미설치 PC에서는 기본 브라우저로 자동 폴백).
+2. **미로그인 시 자동 노출 + 원클릭 로그인 UI** ([index.html](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/src/renderer/index.html), [app.js](file:///c:/DEV/2612%20month/1208-AI%20숏츠%20자동%20생성/src/renderer/app.js))
+   - 미연결 상태가 감지되면 상단 타이틀바에 **「🔑 Chrome Google 로그인」** 버튼이 자동으로 표시되며, 좌측 패널에서도 언제든 실행할 수 있습니다.
+   - 로그인하지 않은 상태에서 **「✦ Antigravity AI로 쇼츠 생성」**을 누르면 오류 대신 Chrome Google 로그인 창을 바로 열어 줍니다.
+   - Chrome에서 로그인을 완료하면 3초 간격 자동 감지로 **별도 새로고침 없이 계정 연결·모델 목록·할당량이 자동 반영**됩니다.
+
+이 변경 사항을 **GitHub에 추가 푸시**하거나 **단일 `.exe` 파일도 다시 빌드**해 드릴까요?
+
+[2026-12-08 19:44:10] USER:
+응
+
