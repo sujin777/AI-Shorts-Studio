@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Shorts Studio — script-to-motion × Antigravity</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Custom Electron Frameless Titlebar -->
+  <header class="titlebar">
+    <div class="titlebar-left">
+      <div class="brand-icon">S</div>
+      <div class="brand-title">AI Shorts Studio</div>
+      <span class="brand-sub">script-to-motion × Electron</span>
+    </div>
+
+    <div class="titlebar-center">
+      <div class="agy-pill" id="agy-pill">
+        <span class="agy-dot"></span>
+        <span id="agy-status-text">Antigravity 계정 확인 중...</span>
+      </div>
+      <select class="model-select" id="model-select" title="Antigravity IDE 연동 모델 선택">
+        <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
+      </select>
+      <span class="quota-badge" id="quota-badge">할당량 확인 중</span>
+    </div>
+
+    <div class="win-controls">
+      <button class="win-btn" id="btn-min" title="최소화">─</button>
+      <button class="win-btn" id="btn-max" title="최대화">□</button>
+      <button class="win-btn close" id="btn-close" title="닫기">✕</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <main class="workspace">
+    <!-- Left Panel: Topic Input & Generator -->
+    <aside class="panel">
+      <div class="panel-scroll">
+        <div>
+          <div class="section-label">
+            <span>1. 쇼츠 주제 입력</span>
+            <span style="color: var(--accent);">Antigravity IDE 연동</span>
+          </div>
+          <textarea
+            id="topic-input"
+            class="topic-box"
+            placeholder="만들고 싶은 쇼츠 주제를 입력하세요.&#10;예) 블랙홀은 왜 검을까? / 아침 커피가 뇌에 미치는 3가지 변화"
+          ></textarea>
+          <div class="chip-row">
+            <button class="chip" data-topic="블랙홀은 왜 검을까?">블랙홀은 왜 검을까?</button>
+            <button class="chip" data-topic="아침 커피가 뇌에 미치는 3가지 변화">아침 커피와 뇌</button>
+            <button class="chip" data-topic="수면 1시간 줄면 생기는 놀라운 일">수면 부족의 진실</button>
+            <button class="chip" data-topic="2026 AI 에이전트가 바꾸는 업무 방식">AI 에이전트 트렌드</button>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <div class="field">
+            <label for="style-select">연출 톤</label>
+            <select id="style-select">
+              <option value="흥미로운 지식 & 임팩트 훅">흥미로운 지식 · 훅</option>
+              <option value="빠르고 경쾌한 핵심 팁">빠르고 경쾌한 팁</option>
+              <option value="차분하고 감성적인 스토리">감성 스토리텔링</option>
+              <option value="데이터 중심 비즈니스 브리핑">데이터 브리핑</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="duration-select">목표 길이</label>
+            <select id="duration-select">
+              <option value="18">약 18초 (4장면)</option>
+              <option value="24" selected>약 24초 (5장면)</option>
+              <option value="32">약 32초 (6장면)</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label for="theme-select">비주얼 테마</label>
+            <select id="theme-select">
+              <option value="auto">AI 자동 추천 (주제 맞춤)</option>
+              <option value="cyber-neon">Cyber Neon (시안 · 네온)</option>
+              <option value="editorial-warm">Editorial Warm (골드 · 차콜)</option>
+              <option value="emerald-tech">Emerald Tech (에메랄드 · 테크)</option>
+              <option value="crimson-impact">Crimson Impact (크림슨 · 임팩트)</option>
+              <option value="arctic-clean">Arctic Clean (아크틱 · 블루)</option>
+              <option value="sunset-vibe">Sunset Vibe (선셋 · 퍼플)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Supertonic Korean TTS Voice Style Section -->
+        <div class="editor-box">
+          <div class="section-label" style="margin-bottom: 2px;">
+            <span>🎙 Supertonic 한글 음성</span>
+            <span id="tts-status-badge" style="color: var(--accent);">확인 중...</span>
+          </div>
+          <div class="field">
+            <label for="voice-style-select">음성 스타일 (10종)</label>
+            <select id="voice-style-select">
+              <option value="F1">여성 F1 · 또렷한 아나운서 (지식/정보)</option>
+              <option value="F2">여성 F2 · 밝고 경쾌한 에너지 (트렌드/꿀팁)</option>
+              <option value="F3">여성 F3 · 차분한 감성 스토리 (에세이)</option>
+              <option value="F4">여성 F4 · 세련된 모던 해설 (테크/리뷰)</option>
+              <option value="F5">여성 F5 · 부드러운 친근 대화 (일상)</option>
+              <option value="M1">남성 M1 · 신뢰감 있는 딥보이스 (다큐/경제)</option>
+              <option value="M2">남성 M2 · 깔끔한 스마트 해설 (과학/지식)</option>
+              <option value="M3">남성 M3 · 활기찬 임팩트 톤 (동기부여/훅)</option>
+              <option value="M4">남성 M4 · 안정적인 중저음 (역사/스토리)</option>
+              <option value="M5">남성 M5 · 편안한 자연 설명 (가이드)</option>
+            </select>
+          </div>
+          <div class="control-grid">
+            <div class="field">
+              <label for="voice-speed-select">말하기 속도</label>
+              <select id="voice-speed-select">
+                <option value="0.95">0.95x (차분)</option>
+                <option value="1.05">1.05x (자연)</option>
+                <option value="1.12" selected>1.12x (쇼츠 추천)</option>
+                <option value="1.22">1.22x (빠르게)</option>
+              </select>
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button class="btn-secondary" id="btn-preview-voice" style="width:100%;">🔊 미리듣기</button>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-dim);cursor:pointer;">
+            <input type="checkbox" id="chk-auto-voice" checked style="accent-color:var(--accent);" />
+            <span>쇼츠 생성 시 Supertonic 음성 자동 합성</span>
+          </label>
+          <button class="btn-secondary" id="btn-apply-voice" style="width:100%;border-color:rgba(56,242,230,0.4);color:var(--accent);">
+            🎙 현재 쇼츠에 선택한 음성 입히기
+          </button>
+        </div>
+
+        <button class="btn-primary" id="btn-generate">
+          <span>✦ Antigravity AI로 쇼츠 생성</span>
+        </button>
+
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-demo">⚡ 즉시 데모 생성</button>
+          <button class="btn-secondary btn-danger" id="btn-cancel" style="display: none;">✕ 생성 취소</button>
+          <button class="btn-secondary" id="btn-refresh-agy">↻ 계정 새로고침</button>
+        </div>
+
+        <div class="progress-card" id="progress-card">
+          <div class="progress-head">
+            <span id="progress-title">작업 진행 중</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-msg" id="progress-msg">준비 중...</div>
+        </div>
+
+        <div>
+          <div class="section-label">
+            <span>저장된 쇼츠 프로젝트</span>
+            <span id="project-count">0개</span>
+          </div>
+          <div class="project-list" id="project-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Panel: 9:16 YouTube Shorts Interactive Viewport -->
+    <section class="stage-panel">
+      <div class="shorts-frame-wrap">
+        <div class="shorts-viewport is-paused" id="shorts-viewport" title="클릭하여 재생 / 일시정지 · 하단 마우스 오버로 타임라인 이동">
+          <div id="motion-host"></div>
+
+          <!-- Center Play/Pause Ripple Feedback -->
+          <div class="play-feedback" id="play-feedback">▶</div>
+          <div class="paused-pill" id="paused-pill">⏸ 일시정지</div>
+
+          <!-- Bottom Hover Interactive Progress Scrubber -->
+          <div class="shorts-bottom-zone" id="shorts-bottom-zone">
+            <div class="scrubber-meta">
+              <span id="time-display">00:00 / 00:00</span>
+              <span class="scrubber-scene-tag" id="scene-tag">SCENE 1</span>
+            </div>
+            <div class="scrubber-track-hit" id="scrubber-hit">
+              <div class="scrubber-tooltip" id="scrubber-tooltip">00:00</div>
+              <div class="scrubber-track">
+                <div class="scrubber-fill" id="scrubber-fill"></div>
+                <div class="scrubber-ticks" id="scrubber-ticks"></div>
+                <div class="scrubber-thumb" id="scrubber-thumb"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Always-visible thin bottom hairline when not hovered -->
+          <div class="shorts-hairline">
+            <div class="shorts-hairline-fill" id="hairline-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Controls Toolbar -->
+      <div class="stage-toolbar">
+        <button class="btn-secondary" id="btn-replay">↺ 처음부터</button>
+        <button class="btn-secondary active" id="btn-subtitles">자막 ON</button>
+        <button class="btn-secondary active" id="btn-voice">🔊 음성 ON</button>
+        <button class="btn-secondary" id="btn-safezone">쇼츠 안전영역</button>
+        <button class="btn-secondary" id="btn-fetch-images">🖼 이미지 채우기</button>
+        <button class="btn-secondary" id="btn-open-folder">📁 폴더 열기</button>
+        <button class="btn-secondary" id="btn-export-mp4" style="border-color: var(--accent); color: var(--accent);">⬇ MP4 내보내기</button>
+      </div>
+    </section>
+
+    <!-- Right Panel: Storyboard Timeline & Live Scene Editor -->
+    <aside class="panel panel-right">
+      <div class="panel-scroll">
+        <div>
+          <div class="section-label">
+            <span>2. 장면 스토리보드</span>
+            <span id="total-dur-label">0.0초</span>
+          </div>
+          <div class="scene-cards" id="scene-cards"></div>
+        </div>
+
+        <div id="scene-editor-section" style="display: none;">
+          <div class="section-label">
+            <span>선택한 장면 실시간 편집</span>
+            <button class="chip" id="btn-save-edits">💾 저장</button>
+          </div>
+          <div class="editor-box">
+            <div class="field">
+              <label>배경 이미지 검색어 (영문 추천)</label>
+              <input type="text" id="ed-image-query" placeholder="예: espresso coffee steam" />
+            </div>
+            <div class="btn-row">
+              <button class="btn-secondary" id="btn-refetch-img">🔄 다른 이미지</button>
+              <button class="btn-secondary" id="btn-pick-img">📂 내 이미지</button>
+            </div>
+            <div class="field">
+              <label>키커 (상단 라벨)</label>
+              <input type="text" id="ed-kicker" />
+            </div>
+            <div class="field">
+              <label>메인 헤드라인 (줄바꿈: \n)</label>
+              <textarea id="ed-headline" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label>보조 문구</label>
+              <input type="text" id="ed-subtext" />
+            </div>
+            <div class="field">
+              <label>내레이션 · 자막</label>
+              <textarea id="ed-narration" rows="3"></textarea>
+            </div>
+            <div class="control-grid">
+              <div class="field">
+                <label>강조 단어</label>
+                <input type="text" id="ed-highlight" />
+              </div>
+              <div class="field">
+                <label>장면 길이 (초)</label>
+                <input type="number" id="ed-duration" min="2" max="10" step="0.5" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../../node_modules/gsap/dist/gsap.min.js"></script>
+  <script src="motion-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

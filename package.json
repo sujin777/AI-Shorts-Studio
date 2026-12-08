@@ -1,0 +1,56 @@
+{
+  "name": "ai-shorts-auto-generator",
+  "version": "1.0.0",
+  "description": "AI Shorts Auto Generator Electron App",
+  "main": "main.js",
+  "scripts": {
+    "start": "node scripts/launch.js",
+    "build:exe": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.aishorts.studio",
+    "productName": "AI Shorts Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json",
+      "!ref-script-to-motion/**",
+      "!ref-supertonic/**",
+      "!models/**",
+      "!projects/**",
+      "!.electron-data/**",
+      "!dist/**",
+      "!history.txt",
+      "!Run.bat",
+      "!scripts/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/onnxruntime-node/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "AI-Shorts-Studio-${version}-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "onnxruntime-node": "^1.31.1"
+  }
+}

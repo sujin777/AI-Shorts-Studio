@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build & distribution artifacts (>100MB binaries)
+dist/
+
+# Local runtime cache & generated outputs
+.electron-data/
+models/
+projects/
+
+# Cloned reference repositories
+ref-script-to-motion/
+ref-supertonic/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

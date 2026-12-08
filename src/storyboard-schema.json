@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ShortsStoryboard",
+  "type": "object",
+  "required": ["title", "topic", "theme", "hookTag", "scenes"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Catchy Korean YouTube Shorts title (max 28 chars)"
+    },
+    "topic": {
+      "type": "string",
+      "description": "Original user topic"
+    },
+    "theme": {
+      "type": "string",
+      "enum": ["cyber-neon", "editorial-warm", "emerald-tech", "crimson-impact", "arctic-clean", "sunset-vibe"]
+    },
+    "hookTag": {
+      "type": "string",
+      "description": "Short 2-4 word top badge label, e.g. '과학 상식' or '30초 요약'"
+    },
+    "bgmMood": {
+      "type": "string",
+      "enum": ["energetic", "cinematic", "tech", "warm", "dramatic"]
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "duration", "kicker", "headline", "narration", "imageQuery"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["hook", "stat", "compare", "steps", "quote", "outro"]
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 2.5,
+            "maximum": 8.0
+          },
+          "imageQuery": {
+            "type": "string",
+            "description": "Short 2-4 word concrete English photography search query depicting this scene visually, e.g. 'black hole galaxy space', 'espresso coffee cup steam', 'futuristic city night'"
+          },
+          "cameraMove": {
+            "type": "string",
+            "enum": ["zoom-in", "zoom-out", "pan-left", "pan-right"]
+          },
+          "kicker": {
+            "type": "string",
+            "description": "Short uppercase or eyebrow label above headline (max 18 chars)"
+          },
+          "headline": {
+            "type": "string",
+            "description": "Bold kinetic headline text for 9:16 mobile screen (max 26 chars, may use \\n for 2 lines)"
+          },
+          "subtext": {
+            "type": "string",
+            "description": "Supporting punchy line below headline (max 45 chars)"
+          },
+          "narration": {
+            "type": "string",
+            "description": "Spoken Korean narration and subtitle text for this scene (natural spoken cadence, 1-2 short sentences)"
+          },
+          "highlightWord": {
+            "type": "string",
+            "description": "One key word/phrase from headline or narration to emphasize with accent glow"
+          },
+          "visualMotif": {
+            "type": "string",
+            "enum": ["particles", "pulse-rings", "data-bars", "orbital", "grid-wave", "spark-burst"]
+          },
+          "statValue": {
+            "type": "number",
+            "description": "Target animated number when type is stat"
+          },
+          "statUnit": {
+            "type": "string",
+            "description": "Unit suffix for statValue, e.g. '%', '배', 'km', '초'"
+          },
+          "statLabel": {
+            "type": "string",
+            "description": "Short label under the animated number"
+          },
+          "compareLeft": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "value": { "type": "string" },
+              "desc": { "type": "string" }
+            }
+          },
+          "compareRight": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "value": { "type": "string" },
+              "desc": { "type": "string" }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "2 to 4 concise bullet points when type is steps"
+          }
+        }
+      }
+    }
+  }
+}
