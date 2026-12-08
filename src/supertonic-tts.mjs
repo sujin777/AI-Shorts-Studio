@@ -6,22 +6,44 @@ import { loadTextToSpeech, loadVoiceStyle, writeWavFile } from './supertonic-hel
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const MODEL_CONFIGS = {
+  v2: {
+    id: 'v2',
+    label: 'Supertonic 2 경량 (250MB)',
+    folder: 'supertonic-2',
+    hfBase: 'https://huggingface.co/supertone-oss-archive/supertonic-2/resolve/main',
+    defaultSteps: 5,
+  },
+  v3: {
+    id: 'v3',
+    label: 'Supertonic 3 고품질 (380MB)',
+    folder: 'supertonic-3',
+    hfBase:
+      'https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46',
+    defaultSteps: 8,
+  },
+};
+
+function resolveVersion(modelVersion) {
+  return modelVersion === 'v3' ? 'v3' : 'v2';
+}
+
 function getDataRoot() {
   return process.env.AI_SHORTS_DATA_DIR || path.join(__dirname, '..');
 }
 
-function getModelsDir() {
-  return path.join(getDataRoot(), 'models', 'supertonic-3');
-}
-function getOnnxDir() {
-  return path.join(getModelsDir(), 'onnx');
-}
-function getStylesDir() {
-  return path.join(getModelsDir(), 'voice_styles');
+function getModelsDir(modelVersion = 'v2') {
+  const cfg = MODEL_CONFIGS[resolveVersion(modelVersion)];
+  return path.join(getDataRoot(), 'models', cfg.folder);
 }
 
-const HF_BASE =
-  'https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46';
+function getOnnxDir(modelVersion = 'v2') {
+  return path.join(getModelsDir(modelVersion), 'onnx');
+}
+
+function getStylesDir(modelVersion = 'v2') {
+  return path.join(getModelsDir(modelVersion), 'voice_styles');
+}
 
 export const VOICE_STYLES = [
   { id: 'F1', name: '여성 F1 · 또렷한 아나운서', desc: '지식·정보 쇼츠 추천', gender: 'F' },
@@ -47,22 +69,26 @@ const REQUIRED_ONNX_FILES = [
 
 const ALL_STYLE_FILES = VOICE_STYLES.map((v) => `voice_styles/${v.id}.json`);
 
-let cachedTts = null;
+const cachedEngines = new Map();
 const cachedStyles = new Map();
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-export function getSupertonicStatus() {
-  const modelsDir = getModelsDir();
-  const stylesDir = getStylesDir();
+export function getSupertonicStatus(modelVersion = 'v2') {
+  const ver = resolveVersion(modelVersion);
+  const cfg = MODEL_CONFIGS[ver];
+  const modelsDir = getModelsDir(ver);
+  const stylesDir = getStylesDir(ver);
   const missingOnnx = REQUIRED_ONNX_FILES.filter((rel) => !fs.existsSync(path.join(modelsDir, rel)));
   const availableStyles = VOICE_STYLES.filter((v) =>
     fs.existsSync(path.join(stylesDir, `${v.id}.json`))
   ).map((v) => v.id);
 
   return {
+    version: ver,
+    label: cfg.label,
     ready: missingOnnx.length === 0 && availableStyles.length > 0,
     modelsDir,
     missingCount: missingOnnx.length,
@@ -107,19 +133,21 @@ async function downloadFile(url, destPath, onChunkProgress) {
   }
 }
 
-export async function ensureSupertonicModels(onProgress) {
-  const modelsDir = getModelsDir();
+export async function ensureSupertonicModels(modelVersion = 'v2', onProgress) {
+  const ver = resolveVersion(modelVersion);
+  const cfg = MODEL_CONFIGS[ver];
+  const modelsDir = getModelsDir(ver);
   const allFiles = [...REQUIRED_ONNX_FILES, ...ALL_STYLE_FILES];
   const toDownload = allFiles.filter((rel) => !fs.existsSync(path.join(modelsDir, rel)));
 
   if (toDownload.length === 0) {
-    if (onProgress) onProgress({ percent: 100, message: 'Supertonic 3 한글 음성 모델 준비 완료' });
-    return getSupertonicStatus();
+    if (onProgress) onProgress({ percent: 100, message: `${cfg.label} 준비 완료` });
+    return getSupertonicStatus(ver);
   }
 
   for (let i = 0; i < toDownload.length; i++) {
     const rel = toDownload[i];
-    const url = `${HF_BASE}/${rel}`;
+    const url = `${cfg.hfBase}/${rel}`;
     const dest = path.join(modelsDir, rel);
     const label = path.basename(rel);
     const basePct = (i / toDownload.length) * 100;
@@ -128,7 +156,7 @@ export async function ensureSupertonicModels(onProgress) {
     if (onProgress) {
       onProgress({
         percent: Math.round(basePct),
-        message: `Supertonic 3 모델 다운로드 중 (${i + 1}/${toDownload.length}): ${label}`,
+        message: `${cfg.label} 다운로드 중 (${i + 1}/${toDownload.length}): ${label}`,
       });
     }
 
@@ -151,59 +179,70 @@ export async function ensureSupertonicModels(onProgress) {
   }
 
   if (onProgress) {
-    onProgress({ percent: 100, message: 'Supertonic 3 모델 및 10종 음성 스타일 설치 완료!' });
+    onProgress({ percent: 100, message: `${cfg.label} 및 10종 음성 스타일 설치 완료!` });
   }
-  return getSupertonicStatus();
+  return getSupertonicStatus(ver);
 }
 
-async function getEngine() {
-  if (!cachedTts) {
-    cachedTts = await loadTextToSpeech(getOnnxDir(), false);
+async function getEngine(modelVersion = 'v2') {
+  const ver = resolveVersion(modelVersion);
+  if (!cachedEngines.has(ver)) {
+    const tts = await loadTextToSpeech(getOnnxDir(ver), false);
+    cachedEngines.set(ver, tts);
   }
-  return cachedTts;
+  return cachedEngines.get(ver);
 }
 
-function getStyle(voiceId) {
-  const safeId = VOICE_STYLES.some((v) => v.id === voiceId) ? voiceId : 'F1';
-  if (!cachedStyles.has(safeId)) {
-    const stylePath = path.join(getStylesDir(), `${safeId}.json`);
+function getStyle(modelVersion = 'v2', voiceId = 'F2') {
+  const ver = resolveVersion(modelVersion);
+  const safeId = VOICE_STYLES.some((v) => v.id === voiceId) ? voiceId : 'F2';
+  const key = `${ver}:${safeId}`;
+  if (!cachedStyles.has(key)) {
+    const stylePath = path.join(getStylesDir(ver), `${safeId}.json`);
     if (!fs.existsSync(stylePath)) {
       throw new Error(`음성 스타일 파일을 찾을 수 없습니다: ${safeId}.json`);
     }
-    cachedStyles.set(safeId, loadVoiceStyle([stylePath], false));
+    cachedStyles.set(key, loadVoiceStyle([stylePath], false));
   }
-  return cachedStyles.get(safeId);
+  return cachedStyles.get(key);
 }
 
 /**
  * Synthesize a short sample WAV for voice style preview.
  */
-export async function previewVoiceStyle({ voiceId = 'F1', speed = 1.08, text }, onProgress) {
-  await ensureSupertonicModels(onProgress);
-  const tts = await getEngine();
-  const style = getStyle(voiceId);
+export async function previewVoiceStyle(
+  { voiceId = 'F2', speed = 1.08, modelVersion = 'v2', text },
+  onProgress
+) {
+  const ver = resolveVersion(modelVersion);
+  const cfg = MODEL_CONFIGS[ver];
+  await ensureSupertonicModels(ver, onProgress);
+  const tts = await getEngine(ver);
+  const style = getStyle(ver, voiceId);
   const sampleText =
     text ||
     '안녕하세요! 슈퍼토닉 한글 음성으로 자연스러운 쇼츠 내레이션을 만들어 드립니다.';
 
   if (onProgress) {
-    onProgress({ percent: 60, message: `${voiceId} 음성 스타일 미리듣기 합성 중...` });
+    onProgress({ percent: 60, message: `${cfg.label} · ${voiceId} 미리듣기 합성 중...` });
   }
 
-  const { wav, duration } = await tts.call(sampleText, 'ko', style, 6, Number(speed) || 1.08);
+  const { wav, duration } = await tts.call(sampleText, 'ko', style, cfg.defaultSteps, Number(speed) || 1.08);
   const wavLen = Math.min(wav.length, Math.floor(tts.sampleRate * duration[0]));
   const trimmed = wav.slice(0, wavLen);
 
   const previewDir = path.join(getDataRoot(), 'voice-previews');
   ensureDir(previewDir);
-  const outPath = path.join(previewDir, `preview_${voiceId}_${Date.now()}.wav`);
+  const outPath = path.join(previewDir, `preview_${ver}_${voiceId}_${Date.now()}.wav`);
   writeWavFile(outPath, trimmed, tts.sampleRate);
 
   if (onProgress) {
-    onProgress({ percent: 100, message: `${voiceId} 미리듣기 준비 완료` });
+    onProgress({ percent: 100, message: `${cfg.label} · ${voiceId} 미리듣기 준비 완료` });
   }
 
   return {
+    version: ver,
+    voiceId,
     filePath: outPath,
     duration: +duration[0].toFixed(2),
     sampleRate: tts.sampleRate,
@@ -212,19 +251,23 @@ export async function previewVoiceStyle({ voiceId = 'F1', speed = 1.08, text }, 
 
 /**
  * Synthesize all scenes of a storyboard into 44.1kHz WAVs + concatenated master narration.wav,
- * and align each scene's start/end/duration to the real spoken audio length (script-to-motion style).
+ * and align each scene's start/end/duration to the real spoken audio length.
  */
 export async function synthesizeStoryboardAudio(
-  { storyboard, voiceId = 'F1', speed = 1.08, totalStep = 8 },
+  { storyboard, voiceId = 'F2', speed = 1.08, modelVersion = 'v2', totalStep },
   onProgress
 ) {
   if (!storyboard || !Array.isArray(storyboard.scenes) || !storyboard.scenes.length) {
     throw new Error('음성을 합성할 스토리보드가 없습니다.');
   }
 
-  await ensureSupertonicModels(onProgress);
-  const tts = await getEngine();
-  const style = getStyle(voiceId);
+  const ver = resolveVersion(modelVersion);
+  const cfg = MODEL_CONFIGS[ver];
+  const steps = Number(totalStep) || cfg.defaultSteps;
+
+  await ensureSupertonicModels(ver, onProgress);
+  const tts = await getEngine(ver);
+  const style = getStyle(ver, voiceId);
 
   const projectDir =
     storyboard.folderPath || path.join(getDataRoot(), 'projects', storyboard.folderName || storyboard.id);
@@ -232,7 +275,7 @@ export async function synthesizeStoryboardAudio(
   ensureDir(audioDir);
 
   const sampleRate = tts.sampleRate;
-  const padSamples = Math.floor(sampleRate * 0.28); // 280ms natural breath between scenes
+  const padSamples = Math.floor(sampleRate * 0.28);
   const chunks = [];
   const updatedScenes = [];
   let cursorSec = 0;
@@ -243,7 +286,7 @@ export async function synthesizeStoryboardAudio(
     if (onProgress) {
       onProgress({
         percent: pct,
-        message: `Supertonic (${voiceId}) 장면 ${i + 1}/${storyboard.scenes.length} 한글 음성 합성 중...`,
+        message: `${cfg.label} (${voiceId}) 장면 ${i + 1}/${storyboard.scenes.length} 합성 중...`,
       });
     }
 
@@ -252,15 +295,13 @@ export async function synthesizeStoryboardAudio(
     let sceneDur;
 
     if (spokenText) {
-      const { wav, duration } = await tts.call(spokenText, 'ko', style, totalStep, Number(speed) || 1.08);
+      const { wav, duration } = await tts.call(spokenText, 'ko', style, steps, Number(speed) || 1.08);
       const rawLen = Math.min(wav.length, Math.floor(sampleRate * duration[0]));
       scenePcm = wav.slice(0, rawLen);
 
-      // Save per-scene WAV
       const sceneWavPath = path.join(audioDir, `${sc.id}.wav`);
       writeWavFile(sceneWavPath, scenePcm, sampleRate);
 
-      // Add brief natural breath pause after scene (except last scene gets 0.45s tail)
       const tailPad = i === storyboard.scenes.length - 1 ? Math.floor(sampleRate * 0.45) : padSamples;
       const combined = new Float32Array(scenePcm.length + tailPad);
       combined.set(scenePcm, 0);
@@ -286,7 +327,6 @@ export async function synthesizeStoryboardAudio(
     });
   }
 
-  // Merge all PCM chunks into one seamless 44.1kHz master narration.wav
   if (onProgress) {
     onProgress({ percent: 95, message: '마스터 내레이션 WAV 병합 및 타임라인 싱크 적용 중...' });
   }
@@ -298,11 +338,12 @@ export async function synthesizeStoryboardAudio(
     offset += c.length;
   }
 
-  const masterWavPath = path.join(audioDir, `narration_${voiceId}_${Date.now()}.wav`);
+  const masterWavPath = path.join(audioDir, `narration_${ver}_${voiceId}_${Date.now()}.wav`);
   writeWavFile(masterWavPath, masterPcm, sampleRate);
 
   const updatedStoryboard = {
     ...storyboard,
+    ttsModelVersion: ver,
     voiceId,
     voiceSpeed: Number(speed) || 1.08,
     audioPath: masterWavPath,
@@ -313,7 +354,7 @@ export async function synthesizeStoryboardAudio(
   if (onProgress) {
     onProgress({
       percent: 100,
-      message: `Supertonic (${voiceId}) 한글 음성 합성 완료! (총 ${updatedStoryboard.totalDuration}초)`,
+      message: `${cfg.label} (${voiceId}) 합성 완료! (총 ${updatedStoryboard.totalDuration}초)`,
     });
   }
 

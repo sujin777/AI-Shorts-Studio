@@ -165,8 +165,9 @@ ipcMain.handle('antigravity:generate', async (_, options) => {
       const voiced = await tts.synthesizeStoryboardAudio(
         {
           storyboard: saved,
-          voiceId: options.voiceId || 'F1',
+          voiceId: options.voiceId || 'F2',
           speed: options.voiceSpeed || 1.08,
+          modelVersion: options.ttsModelVersion || 'v2',
         },
         (p) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
@@ -245,14 +246,14 @@ ipcMain.handle('images:pickLocal', async (_, { storyboard, sceneIndex }) => {
 });
 
 // ==================== Supertonic Korean TTS ====================
-ipcMain.handle('tts:status', async () => {
+ipcMain.handle('tts:status', async (_, modelVersion = 'v2') => {
   const tts = await getTtsModule();
-  return tts.getSupertonicStatus();
+  return tts.getSupertonicStatus(modelVersion);
 });
 
-ipcMain.handle('tts:download', async () => {
+ipcMain.handle('tts:download', async (_, modelVersion = 'v2') => {
   const tts = await getTtsModule();
-  return await tts.ensureSupertonicModels((p) => {
+  return await tts.ensureSupertonicModels(modelVersion, (p) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('tts:progress', p);
     }
@@ -269,10 +270,10 @@ ipcMain.handle('tts:preview', async (_, options) => {
   return { ...res, audioUrl: pathToFileURL(res.filePath).href };
 });
 
-ipcMain.handle('tts:synthesize', async (_, { storyboard, voiceId, speed }) => {
+ipcMain.handle('tts:synthesize', async (_, { storyboard, voiceId, speed, modelVersion }) => {
   const tts = await getTtsModule();
   const voiced = await tts.synthesizeStoryboardAudio(
-    { storyboard, voiceId, speed },
+    { storyboard, voiceId, speed, modelVersion },
     (p) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('tts:progress', p);

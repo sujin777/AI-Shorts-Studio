@@ -1,6 +1,6 @@
 {
   "name": "ai-shorts-auto-generator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "AI Shorts Auto Generator Electron App",
   "main": "main.js",
   "scripts": {

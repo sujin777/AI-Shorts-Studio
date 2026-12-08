@@ -15,6 +15,7 @@
   const styleSelect = document.getElementById('style-select');
   const durationSelect = document.getElementById('duration-select');
   const themeSelect = document.getElementById('theme-select');
+  const ttsModelSelect = document.getElementById('tts-model-select');
   const voiceStyleSelect = document.getElementById('voice-style-select');
   const voiceSpeedSelect = document.getElementById('voice-speed-select');
   const chkAutoVoice = document.getElementById('chk-auto-voice');
@@ -429,12 +430,13 @@
 
   async function refreshTtsStatus() {
     try {
-      const st = await api.getTtsStatus();
+      const modelVersion = ttsModelSelect.value || 'v2';
+      const st = await api.getTtsStatus(modelVersion);
       if (st.ready) {
-        ttsStatusBadge.textContent = `준비됨 (${st.availableStyles.length}종)`;
+        ttsStatusBadge.textContent = `${st.version.toUpperCase()} 준비됨 (${st.availableStyles.length}종)`;
         ttsStatusBadge.style.color = 'var(--success)';
       } else {
-        ttsStatusBadge.textContent = '첫 사용 시 자동 설치';
+        ttsStatusBadge.textContent = `${st.version.toUpperCase()} 첫 사용 시 자동 설치`;
         ttsStatusBadge.style.color = '#f59e0b';
       }
     } catch (_) {
@@ -442,6 +444,8 @@
       ttsStatusBadge.style.color = 'var(--danger)';
     }
   }
+
+  ttsModelSelect.addEventListener('change', refreshTtsStatus);
 
   api.onGenerationProgress((p) => {
     if (!isGenerating) return;
@@ -459,15 +463,16 @@
   btnPreviewVoice.addEventListener('click', async () => {
     const voiceId = voiceStyleSelect.value;
     const speed = Number(voiceSpeedSelect.value) || 1.12;
+    const modelVersion = ttsModelSelect.value || 'v2';
     btnPreviewVoice.disabled = true;
     engine.pause();
-    setProgress(true, 'Supertonic 음성 미리듣기', 10, `${voiceId} 스타일 준비 중...`);
+    setProgress(true, 'Supertonic 음성 미리듣기', 10, `${modelVersion.toUpperCase()} · ${voiceId} 스타일 준비 중...`);
     try {
-      const res = await api.previewVoice({ voiceId, speed });
+      const res = await api.previewVoice({ voiceId, speed, modelVersion });
       await refreshTtsStatus();
       previewAudio.src = res.audioUrl;
       await previewAudio.play();
-      showToast(`${voiceId} 음성 스타일 미리듣기 재생 중 (${res.duration}초)`);
+      showToast(`${modelVersion.toUpperCase()} · ${voiceId} 음성 스타일 미리듣기 재생 중 (${res.duration}초)`);
       setTimeout(() => setProgress(false), 1200);
     } catch (err) {
       showToast(`음성 미리듣기 실패: ${err.message}`);
@@ -484,20 +489,22 @@
     }
     const voiceId = voiceStyleSelect.value;
     const speed = Number(voiceSpeedSelect.value) || 1.12;
+    const modelVersion = ttsModelSelect.value || 'v2';
     btnApplyVoice.disabled = true;
     btnGenerate.disabled = true;
     engine.pause();
-    setProgress(true, 'Supertonic 한글 음성 합성', 5, `${voiceId} 스타일로 전체 장면 내레이션 합성 시작...`);
+    setProgress(true, 'Supertonic 한글 음성 합성', 5, `${modelVersion.toUpperCase()} · ${voiceId} 스타일로 전체 장면 내레이션 합성 시작...`);
     try {
       const voiced = await api.synthesizeVoice({
         storyboard: currentStoryboard,
         voiceId,
         speed,
+        modelVersion,
       });
       await refreshTtsStatus();
       loadStoryboard(voiced, true);
       await refreshProjectList();
-      showToast(`Supertonic (${voiceId}) 자연스러운 한글 음성이 적용되었습니다!`);
+      showToast(`Supertonic ${modelVersion.toUpperCase()} (${voiceId}) 한글 음성이 적용되었습니다!`);
       setTimeout(() => setProgress(false), 1400);
     } catch (err) {
       showToast(`음성 합성 실패: ${err.message}`);
@@ -538,6 +545,7 @@
         autoVoice: chkAutoVoice.checked,
         voiceId: voiceStyleSelect.value,
         voiceSpeed: Number(voiceSpeedSelect.value) || 1.12,
+        ttsModelVersion: ttsModelSelect.value || 'v2',
       });
       await refreshTtsStatus();
       loadStoryboard(saved, true);

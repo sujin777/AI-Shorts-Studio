@@ -98,10 +98,17 @@
             <span id="tts-status-badge" style="color: var(--accent);">확인 중...</span>
           </div>
           <div class="field">
-            <label for="voice-style-select">음성 스타일 (10종)</label>
+            <label for="tts-model-select">엔진 모드</label>
+            <select id="tts-model-select">
+              <option value="v2" selected>Supertonic 2 경량 (250MB · 빠른 합성)</option>
+              <option value="v3">Supertonic 3 고품질 (380MB · 31개 언어)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="voice-style-select">음성 스타일 (10종 · v2/v3 모두 지원)</label>
             <select id="voice-style-select">
               <option value="F1">여성 F1 · 또렷한 아나운서 (지식/정보)</option>
-              <option value="F2">여성 F2 · 밝고 경쾌한 에너지 (트렌드/꿀팁)</option>
+              <option value="F2" selected>여성 F2 · 밝고 경쾌한 에너지 (트렌드/꿀팁)</option>
               <option value="F3">여성 F3 · 차분한 감성 스토리 (에세이)</option>
               <option value="F4">여성 F4 · 세련된 모던 해설 (테크/리뷰)</option>
               <option value="F5">여성 F5 · 부드러운 친근 대화 (일상)</option>

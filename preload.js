@@ -17,8 +17,8 @@ contextBridge.exposeInMainWorld('shortsAPI', {
   pickLocalSceneImage: (payload) => ipcRenderer.invoke('images:pickLocal', payload),
 
   // Supertonic Korean TTS
-  getTtsStatus: () => ipcRenderer.invoke('tts:status'),
-  downloadTtsModels: () => ipcRenderer.invoke('tts:download'),
+  getTtsStatus: (modelVersion) => ipcRenderer.invoke('tts:status', modelVersion),
+  downloadTtsModels: (modelVersion) => ipcRenderer.invoke('tts:download', modelVersion),
   previewVoice: (options) => ipcRenderer.invoke('tts:preview', options),
   synthesizeVoice: (payload) => ipcRenderer.invoke('tts:synthesize', payload),
 
